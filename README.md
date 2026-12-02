@@ -1,87 +1,48 @@
 # Markdown → Open WebUI
 
-一个纯前端网页转换器：把由 `#### User:` / `#### Assistant:` 组成的 Markdown
-聊天记录转换为 Open WebUI 可直接导入的标准 JSON 消息树。
+把以 `#### User:` 和 `#### Assistant:` 标记消息的 Markdown 对话批量转换为 Open WebUI 可导入的 JSON。静态网页在浏览器内解析文件、预览结果和生成下载。
 
-**全程在浏览器内完成，不需要服务器，文件不会离开你的设备。**
+## 快速开始
 
-## 在线使用
+打开 [GitHub Pages 站点](https://ccawmiku.github.io/md-to-openwebui/) 或本地的 [index.html](./index.html)。也可从仓库根目录启动静态服务器并访问 <http://127.0.0.1:8000/>。
 
-直接打开 GitHub Pages 站点：
-
-<https://ccawmiku.github.io/md-to-openwebui/>
-
-## 本地使用
-
-把本仓库下载或克隆到本地后，直接用浏览器打开 `index.html`，或用任意静态
-文件服务器托管本目录：
-
-```powershell
-python -m http.server 8000
-# 然后打开 http://localhost:8000
+```bash
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-## 特点
+1. 选择或拖入 UTF-8 编码的 `.md` 文件。一次最多 50 个文件，单个文件上限为 10 MiB，总上限为 50 MiB。
+2. 填写模型名称，按需启用「保留思考过程」，然后转换并下载 JSON。每个文件生成一段对话，模型名称写入对话和助手消息。
+3. 在 Open WebUI 的「设置 → 数据控制 → 导入聊天记录」选择 JSON，也可将文件拖入 Open WebUI 侧边栏。重复导入会创建重复对话。
 
-- 支持一次选择或拖入多个 `.md` 文件
-- 每个 Markdown 文件转换为一段独立对话
-- 保留中文、Markdown、段落和消息顺序
-- 可在下载前查看对话数、消息数和 JSON 预览
-- 文件只在浏览器内存中处理，不上传、不保存到磁盘
-- 无外部前端资源、无遥测、无数据库
-
-## 输入格式
+## Markdown 格式
 
 ```markdown
 # 对话标题
 
 #### User:
-你好
----
-
-#### Assistant:
-你好！
----
-```
-
-角色标题不区分大小写。一级标题会成为 Open WebUI 中的对话标题；没有一级标题时使用文件名。
-
-## 导入 Open WebUI
-
-转换并下载 JSON 后，在 Open WebUI 中进入：
-
-`设置 → 数据控制 → 导入聊天记录`
-
-也可以把 JSON 文件拖到 Open WebUI 侧边栏。重复导入会创建重复对话。
-
-## 限制
-
-- 最多同时转换 50 个文件
-- 单个文件不超过 10 MiB，总大小不超过 50 MiB
-- 输入文件必须是 UTF-8 编码
-- 当前仅映射 `User` 和 `Assistant` 两种角色
-
-## Thoughts 思考段
-
-导出文件中位于用户提示词之后、下一条助手回答之前的 `**Thoughts:**` 会从用户内容中拆出：
-
-```markdown
-#### User:
-实际提示词
+为什么天空是蓝色的？
 ---
 **Thoughts:**
-模型的思考内容
+先解释散射。
 ---
 #### Assistant:
-最终回答
----
+空气分子对短波长可见光的散射更强。
 ```
 
-模型名称为必填项，会写入对话模型列表和每条助手消息。
+消息标题不区分大小写。第一条消息之前的一级标题用作对话标题，省略时取文件名。消息可以包含常规 Markdown，消息边界处的 `---` 会被清理。用户消息中的 `**Thoughts:**` 段会归入下一条助手消息，助手消息也支持用 `**Response:**` 或 `**Answer:**` 分隔思考段和答案。「保留思考过程」默认关闭，开启后会把思考段写入助手消息的 `output` reasoning 项。
 
-转换页面的“保留思考过程”默认关闭，此时会彻底丢弃思考内容；开启后，思考内容会写入 Open WebUI 助手消息的 `output` reasoning 项。
+## 托管与开发
 
-## 分支说明
+从仓库根目录静态托管 `index.html`、`styles.css` 和 `app.js` 即可。项目没有服务端、运行时依赖或数据库，输入和预览保留在当前页内存中，导出文件由浏览器下载。[app.js](./app.js) 包含解析、消息树转换和表单交互。
 
-`main` 分支是当前的纯静态 GitHub Pages 版本；`archive` 分支保留了早期的
-Python/FastAPI 本地服务版本。两者区别详见 [BRANCHES.md](./BRANCHES.md)。
+开发及 CI 使用 Node.js 22。Playwright 会启动本地测试服务器。
+
+```bash
+npm ci
+npx playwright install chromium
+npm run test:all
+```
+
+## 历史版本
+
+默认分支提供当前静态版。需要早期 Python 3.11+ / FastAPI 服务、转换 API 或 Windows EXE 打包流程时，参阅 [archive 分支的 README](https://github.com/ccawmiku/md-to-openwebui/blob/archive/README.md)。
